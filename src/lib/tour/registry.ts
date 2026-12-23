@@ -427,6 +427,18 @@ export const TOURS: TourDefinition[] = [
     ],
   },
   {
+    id: "product-history",
+    match: /^\/products\/[^/]+\/history\/?$/,
+    steps: [
+      {
+        element: '[data-tour="product-history"]',
+        title: "The product's full story",
+        body: "Every movement since the beginning — received, sold, counted, lost — with the stock level after each one, in boxes + singles. Amber rows mark price changes. Tap a sale row to open that sale.",
+        side: "bottom",
+      },
+    ],
+  },
+  {
     id: "products-new",
     match: /^\/products\/new\/?$/,
     steps: [

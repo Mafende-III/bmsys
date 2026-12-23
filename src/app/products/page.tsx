@@ -244,8 +244,12 @@ export default async function ProductsPage({
                   <span className="num block text-xs text-ink-2">
                     {formatRWF(p.unitPrice)} ·{" "}
                     {t("stockLine", {
-                      sealed: p.sealedCartons,
-                      loose: p.openedUnits,
+                      // Ledger-derived: full cartons + remainder. The open-carton
+                      // table can drift from the ledger (stock takes correct only
+                      // totals), so the row must not read it — the badge and the
+                      // numbers would disagree ("Out" with units showing).
+                      sealed: Math.floor(p.totalUnits / p.unitsPerCarton),
+                      loose: p.totalUnits % p.unitsPerCarton,
                     })}
                   </span>
                 </span>

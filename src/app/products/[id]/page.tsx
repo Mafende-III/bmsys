@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { requireOwner } from "@/lib/auth-guards";
 import { ProductForm } from "../_components/ProductForm";
+import { HistoryList } from "./_components/HistoryList";
 import {
   getCategoriesForPicker,
   getProduct,
-  getRecentStockMoves,
 } from "@/lib/products/queries";
+import { getProductHistory } from "@/lib/products/history";
+
+const PREVIEW_ROWS = 8;
 
 export default async function EditProductPage({
   params,
@@ -16,10 +20,11 @@ export default async function EditProductPage({
   await requireOwner();
 
   const { id } = await params;
-  const [product, moves, categories] = await Promise.all([
+  const [product, categories, history, t] = await Promise.all([
     getProduct(id),
-    getRecentStockMoves(id, 20),
     getCategoriesForPicker(),
+    getProductHistory(id, { page: 1 }),
+    getTranslations("productHistory"),
   ]);
 
   if (!product) notFound();
@@ -30,28 +35,28 @@ export default async function EditProductPage({
         <div className="min-w-0">
           <Link
             href="/products"
-            className="text-sm text-zinc-600 hover:underline"
+            className="text-[13px] font-semibold text-ink-2"
           >
-            ← Products
+            ← {t("backToStock")}
           </Link>
-          <h1 className="mt-1 truncate text-2xl font-semibold">
+          <h1 className="mt-1 truncate text-2xl font-bold text-ink">
             {product.name}
           </h1>
-          <p className="font-mono text-xs text-zinc-500">{product.sku}</p>
+          <p className="num text-xs text-ink-2">{product.sku}</p>
         </div>
         <div className="flex shrink-0 gap-2">
           <Link
             href={`/products/${id}/prices`}
-            className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm hover:bg-zinc-50"
+            className="flex h-9 items-center rounded-full bg-surface px-3.5 text-[13px] font-bold text-primary ring-1 ring-inset ring-rule"
           >
-            Channel prices
+            {t("channelPrices")}
           </Link>
           {product.active && (
             <Link
               href={`/products/${id}/archive`}
-              className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm text-red-700 hover:bg-red-50"
+              className="flex h-9 items-center rounded-full bg-surface px-3.5 text-[13px] font-bold text-error ring-1 ring-inset ring-rule"
             >
-              Archive
+              {t("archive")}
             </Link>
           )}
         </div>
@@ -62,60 +67,25 @@ export default async function EditProductPage({
         categories={categories}
       />
 
-      <section className="mt-8">
-        <h2 className="text-lg font-medium">Recent stock movements</h2>
-        <p className="mt-1 text-xs text-zinc-600">Last 20 ledger entries.</p>
-        <div className="mt-2 overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-left text-xs font-medium uppercase text-zinc-600">
-              <tr>
-                <th className="px-3 py-2">When</th>
-                <th className="px-3 py-2">Reason</th>
-                <th className="px-3 py-2 text-right">Δ units</th>
-                <th className="hidden px-3 py-2 sm:table-cell">Note</th>
-                <th className="hidden px-3 py-2 sm:table-cell">By</th>
-              </tr>
-            </thead>
-            <tbody>
-              {moves.map((m) => (
-                <tr key={m.id} className="border-t border-zinc-200">
-                  <td className="px-3 py-2 text-xs text-zinc-600">
-                    {new Date(m.createdAt).toLocaleString()}
-                  </td>
-                  <td className="px-3 py-2 text-xs">{m.reason}</td>
-                  <td
-                    className={`px-3 py-2 text-right font-mono text-sm tabular-nums ${
-                      m.qtyUnits > 0
-                        ? "text-green-700"
-                        : m.qtyUnits < 0
-                          ? "text-red-700"
-                          : "text-zinc-600"
-                    }`}
-                  >
-                    {m.qtyUnits > 0 ? "+" : ""}
-                    {m.qtyUnits}
-                  </td>
-                  <td className="hidden max-w-[240px] truncate px-3 py-2 text-xs text-zinc-600 sm:table-cell">
-                    {m.note ?? ""}
-                  </td>
-                  <td className="hidden px-3 py-2 text-xs text-zinc-600 sm:table-cell">
-                    {m.user.name}
-                  </td>
-                </tr>
-              ))}
-              {moves.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-3 py-6 text-center text-zinc-500"
-                  >
-                    No stock movements yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+      <section className="mt-8" data-tour="product-history-preview">
+        <div className="mb-2 flex items-end justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-ink">{t("recentTitle")}</h2>
+            <p className="mt-0.5 text-xs text-ink-2">{t("recentHint")}</p>
+          </div>
+          <Link
+            href={`/products/${id}/history`}
+            className="flex h-9 shrink-0 items-center rounded-full bg-surface px-3.5 text-[13px] font-bold text-primary ring-1 ring-inset ring-rule"
+          >
+            {t("fullHistory")} →
+          </Link>
         </div>
+        <HistoryList
+          rows={history.rows.slice(0, PREVIEW_ROWS)}
+          priceChanges={history.priceChanges}
+          unitsPerCarton={product.unitsPerCarton}
+          showNewerMarkers
+        />
       </section>
     </main>
   );
