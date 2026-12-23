@@ -965,6 +965,9 @@
     "channelPrices": "Ibiciro by'imiyoboro",
     "archive": "Bika kure",
     "methodCREDIT": "Ideni",
-    "methodMIXED": "Bivanze"
+    "methodMIXED": "Bivanze",
+    "chartTitle": "Urugero rw'ububiko mu gihe",
+    "chartMax": "hejuru {count, plural, =1 {igice #} other {ibice #}}",
+    "chartNow": "ubu {count, plural, =1 {igice #} other {ibice #}}"
   }
 }

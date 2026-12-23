@@ -10,6 +10,7 @@ import {
 import { formatUnitsAsCartons } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { HistoryList } from "../_components/HistoryList";
+import { StockLevelChart } from "../_components/StockLevelChart";
 
 const FILTERS: HistoryFilter[] = ["all", "in", "sales", "losses", "counts"];
 
@@ -82,6 +83,11 @@ export default async function ProductHistoryPage({
           </p>
         </div>
       </header>
+
+      <StockLevelChart
+        series={history.series}
+        priceChanges={history.priceChanges}
+      />
 
       <div className="flex gap-2 overflow-x-auto pb-0.5">
         {FILTERS.map((f) => (

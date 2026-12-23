@@ -965,6 +965,9 @@
     "channelPrices": "Channel prices",
     "archive": "Archive",
     "methodCREDIT": "Credit",
-    "methodMIXED": "Mixed"
+    "methodMIXED": "Mixed",
+    "chartTitle": "Stock level over time",
+    "chartMax": "peak {count, plural, =1 {# unit} other {# units}}",
+    "chartNow": "now {count, plural, =1 {# unit} other {# units}}"
   }
 }

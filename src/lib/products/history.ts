@@ -64,6 +64,12 @@ export type ProductHistory = {
   totalRows: number;
   currentUnits: number;
   priceChanges: PriceChangeEvent[];
+  /**
+   * Stock level after each movement, oldest first (starts at 0 before
+   * the first movement) — feeds the left-to-right level chart.
+   * Downsampled to at most ~240 points for long ledgers.
+   */
+  series: Array<{ t: Date; units: number }>;
 };
 
 const PAGE_SIZE = 30;
@@ -80,7 +86,7 @@ export async function getProductHistory(
   const allMoves = await prisma.stockMove.findMany({
     where: { productId },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: { id: true, qtyUnits: true },
+    select: { id: true, qtyUnits: true, createdAt: true },
   });
 
   let running = allMoves.reduce((s, m) => s + m.qtyUnits, 0);
@@ -90,6 +96,22 @@ export async function getProductHistory(
     balanceAfterById.set(m.id, running);
     running -= m.qtyUnits;
   }
+
+  // Chronological level series for the chart (zero-moves add nothing).
+  const fullSeries: Array<{ t: Date; units: number }> = [];
+  for (let i = allMoves.length - 1; i >= 0; i--) {
+    const m = allMoves[i];
+    if (!m || m.qtyUnits === 0) continue;
+    fullSeries.push({ t: m.createdAt, units: balanceAfterById.get(m.id) ?? 0 });
+  }
+  const MAX_POINTS = 240;
+  const stride = Math.max(1, Math.ceil(fullSeries.length / MAX_POINTS));
+  const series =
+    stride === 1
+      ? fullSeries
+      : fullSeries.filter(
+          (_, i) => i % stride === 0 || i === fullSeries.length - 1,
+        );
 
   const where =
     filter === "all"
@@ -163,7 +185,15 @@ export async function getProductHistory(
 
   const priceChanges = await getPriceChanges(productId);
 
-  return { rows, page: Math.min(page, pageCount), pageCount, totalRows, currentUnits, priceChanges };
+  return {
+    rows,
+    page: Math.min(page, pageCount),
+    pageCount,
+    totalRows,
+    currentUnits,
+    priceChanges,
+    series,
+  };
 }
 
 /**

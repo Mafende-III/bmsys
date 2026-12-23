@@ -77,35 +77,42 @@ export async function HistoryList({
 
   return (
     <Card className="overflow-hidden">
-      <ul>
-        {items.map((item, i) => {
-          if (item.kind === "price") {
-            return (
-              <li
-                key={`p-${i}`}
-                className={cn(
-                  "bg-warning-wash px-3.5 py-2",
-                  i > 0 && "border-t border-rule-hair",
-                )}
-              >
-                <div className="flex items-center gap-1.5 text-[12px] font-bold text-warning">
-                  <Tag className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
-                  {t("priceChange")}
-                  <span className="ml-auto text-[10px] font-semibold">
-                    {dateFmt.format(item.at)}
-                  </span>
-                </div>
-                <p className="num mt-0.5 text-xs font-semibold text-warning">
-                  {item.ev.changes
-                    .map(
-                      (c) =>
-                        `${fieldLabel(c.field)}: ${formatRWF(c.from)} → ${formatRWF(c.to)}`,
-                    )
-                    .join(" · ")}
-                </p>
-              </li>
-            );
-          }
+      <div className="relative">
+        {/* the timeline rail */}
+        <div
+          aria-hidden
+          className="absolute bottom-3 left-[17px] top-3 w-px bg-rule"
+        />
+        <ul>
+          {items.map((item, i) => {
+            if (item.kind === "price") {
+              return (
+                <li
+                  key={`p-${i}`}
+                  className={cn(
+                    "relative bg-warning-wash py-2 pl-9 pr-3.5",
+                    i > 0 && "border-t border-rule-hair",
+                  )}
+                >
+                  <span className="absolute left-[13px] top-[15px] h-[9px] w-[9px] rounded-full bg-urgency ring-2 ring-surface" />
+                  <div className="flex items-center gap-1.5 text-[12px] font-bold text-warning">
+                    <Tag className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                    {t("priceChange")}
+                    <span className="ml-auto text-[10px] font-semibold">
+                      {dateFmt.format(item.at)}
+                    </span>
+                  </div>
+                  <p className="num mt-0.5 text-xs font-semibold text-warning">
+                    {item.ev.changes
+                      .map(
+                        (c) =>
+                          `${fieldLabel(c.field)}: ${formatRWF(c.from)} → ${formatRWF(c.to)}`,
+                      )
+                      .join(" · ")}
+                  </p>
+                </li>
+              );
+            }
 
           const m = item.row;
           const href = rowHref(m);
@@ -114,6 +121,18 @@ export async function HistoryList({
               ? "—"
               : `${m.qtyUnits > 0 ? "+" : "−"}${qty(m.qtyUnits)}`;
           const before = m.balanceAfter - m.qtyUnits;
+          const dot = (
+            <span
+              className={cn(
+                "absolute left-[13px] top-[17px] h-[9px] w-[9px] rounded-full ring-2 ring-surface",
+                m.qtyUnits > 0
+                  ? "bg-success"
+                  : m.qtyUnits < 0
+                    ? "bg-error"
+                    : "bg-rule",
+              )}
+            />
+          );
 
           const body = (
             <>
@@ -165,22 +184,25 @@ export async function HistoryList({
           );
 
           const rowClass = cn(
-            "block px-3.5 py-2.5",
+            "block py-2.5 pl-9 pr-3.5",
             i > 0 && "border-t border-rule-hair",
           );
           return href ? (
-            <li key={m.id}>
+            <li key={m.id} className="relative">
+              {dot}
               <Link href={href} className={cn(rowClass, "active:bg-surface-sunk")}>
                 {body}
               </Link>
             </li>
           ) : (
-            <li key={m.id} className={rowClass}>
+            <li key={m.id} className={cn(rowClass, "relative")}>
+              {dot}
               {body}
             </li>
           );
         })}
-      </ul>
+        </ul>
+      </div>
     </Card>
   );
 }
