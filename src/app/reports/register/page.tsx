@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { requireOwner } from "@/lib/auth-guards";
+import { prisma } from "@/lib/prisma";
 import { getRegisterReport } from "@/lib/reports/register";
 import { formatRWF } from "@/lib/format";
 import { Card, CaptionLabel } from "@/components/ui";
@@ -8,7 +9,7 @@ import { CsvButton } from "./_components/CsvButton";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = { from?: string; to?: string };
+type SearchParams = { from?: string; to?: string; product?: string };
 
 function parseDateParam(v: string | undefined): Date | null {
   if (!v) return null;
@@ -63,10 +64,19 @@ export default async function RegisterReportPage({
   const to = new Date(toRaw);
   to.setHours(23, 59, 59, 999);
 
-  const report = await getRegisterReport(from, to);
+  const productOptions = await prisma.product.findMany({
+    select: { id: true, sku: true, name: true },
+    orderBy: { name: "asc" },
+  });
+  const selectedProduct =
+    productOptions.find((p) => p.id === sp.product) ?? null;
+
+  const report = await getRegisterReport(from, to, selectedProduct?.id);
   const t = await getTranslations("register");
 
-  const rangeSlug = `${toYmd(from)}_${toYmd(to)}`;
+  const rangeSlug = selectedProduct
+    ? `${selectedProduct.sku}_${toYmd(from)}_${toYmd(to)}`
+    : `${toYmd(from)}_${toYmd(to)}`;
 
   const salesCsv = toCsv(
     [
@@ -144,6 +154,8 @@ export default async function RegisterReportPage({
       "Sales revenue (RWF)",
       "Cost of sales (RWF)",
       "Profit (RWF)",
+      "Expected profit per single (RWF)",
+      "Expected profit per carton (RWF)",
     ],
     report.products.map((r) => [
       r.sku,
@@ -154,6 +166,8 @@ export default async function RegisterReportPage({
       r.salesRevenue,
       r.salesCost,
       r.profit,
+      r.expectedUnitProfit ?? "",
+      r.expectedCartonProfit ?? "",
     ]),
   );
 
@@ -191,6 +205,21 @@ export default async function RegisterReportPage({
             className="mt-0.5 block h-10 rounded-panel border border-rule bg-surface px-2.5 text-[13px] text-ink-2"
           />
         </label>
+        <label className="block min-w-0 max-w-full">
+          <CaptionLabel>{t("filterProduct")}</CaptionLabel>
+          <select
+            name="product"
+            defaultValue={selectedProduct?.id ?? ""}
+            className="mt-0.5 block h-10 max-w-[240px] rounded-panel border border-rule bg-surface px-2.5 text-[13px] text-ink-2"
+          >
+            <option value="">{t("allProducts")}</option>
+            {productOptions.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="submit"
           className="h-10 rounded-full bg-surface px-4 text-[13px] font-bold text-primary ring-1 ring-inset ring-rule"
@@ -224,7 +253,9 @@ export default async function RegisterReportPage({
                 <th className={thCls}>{t("colSoldUnits")}</th>
                 <th className={thCls}>{t("colRevenue")}</th>
                 <th className={thCls}>{t("colCostOfSales")}</th>
-                <th className={`${thCls} pr-4`}>{t("colProfit")}</th>
+                <th className={thCls}>{t("colProfit")}</th>
+                <th className={thCls}>{t("colExpSingle")}</th>
+                <th className={`${thCls} pr-4`}>{t("colExpCarton")}</th>
               </tr>
             </thead>
             <tbody>
@@ -248,11 +279,21 @@ export default async function RegisterReportPage({
                   <td
                     className={cn(
                       tdNum,
-                      "pr-4 font-bold",
+                      "font-bold",
                       r.profit >= 0 ? "text-success" : "text-error",
                     )}
                   >
                     {formatRWF(r.profit)}
+                  </td>
+                  <td className={cn(tdNum, "text-ink-2")}>
+                    {r.expectedUnitProfit !== null
+                      ? formatRWF(r.expectedUnitProfit)
+                      : "—"}
+                  </td>
+                  <td className={cn(tdNum, "pr-4 text-ink-2")}>
+                    {r.expectedCartonProfit !== null
+                      ? formatRWF(r.expectedCartonProfit)
+                      : "—"}
                   </td>
                 </tr>
               ))}
@@ -278,7 +319,7 @@ export default async function RegisterReportPage({
                 <td
                   className={cn(
                     tdNum,
-                    "pr-4 font-bold",
+                    "font-bold",
                     report.totals.sales.profit >= 0
                       ? "text-success"
                       : "text-error",
@@ -286,10 +327,15 @@ export default async function RegisterReportPage({
                 >
                   {formatRWF(report.totals.sales.profit)}
                 </td>
+                <td className={cn(tdNum, "text-ink-2")}>—</td>
+                <td className={cn(tdNum, "pr-4 text-ink-2")}>—</td>
               </tr>
             </tfoot>
           </table>
         </div>
+        <p className="border-t border-rule-hair px-4 py-2.5 text-xs text-ink-2">
+          {t("costingNote")}
+        </p>
       </Card>
 
       {/* ── Sales register ──────────────────────────────────────────── */}

@@ -821,7 +821,12 @@
     "colCostOfSales": "Ikiguzi cy'ibyagurishijwe",
     "unitCarton": "ikarito",
     "unitSingle": "kimwe",
-    "scopeNote": "Ikiguzi cy'ibyagurishijwe gikoresha igiciro cyanditswe igihe cyo kugurisha. Amatumiza akubiyemo ayakiriwe gusa — imishinga n'ayahagaritswe ntabwo abarirwamo."
+    "scopeNote": "Ikiguzi cy'ibyagurishijwe gikoresha igiciro cyanditswe igihe cyo kugurisha. Amatumiza akubiyemo ayakiriwe gusa — imishinga n'ayahagaritswe ntabwo abarirwamo.",
+    "filterProduct": "Igicuruzwa",
+    "allProducts": "Ibicuruzwa byose",
+    "colExpSingle": "Iteganyijwe / kimwe",
+    "colExpCarton": "Iteganyijwe / ikarito",
+    "costingNote": "Inkingi z'iteganyijwe zikoresha ibiciro bya none n'igiciro cyo kugura cya none — icyo kimwe cyangwa ikarito yose byinjiza bigurishijwe ubu. Ikiguzi cy'ibyagurishijwe kibika igiciro cyanditswe igihe cyo kugurisha, bityo gishobora gutandukana n'icya none. Iyo igiciro cy'uwuguriza gihindutse, hindura igiciro cyo kugura ku gicuruzwa kugira ngo ibigurishwa bishya bikikoreshe."
   },
   "reports": {
     "title": "Inyandiko y'umunsi",

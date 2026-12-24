@@ -50,6 +50,12 @@ export type ProductSummaryRow = {
   salesRevenue: number;
   salesCost: number;
   profit: number;
+  /// At today's prices: unitPrice − ceil(costPerCarton / upc). Null when
+  /// the product is not sellable as singles.
+  expectedUnitProfit: number | null;
+  /// At today's prices: cartonPrice − costPerCarton. Null when the
+  /// product is not sellable as cartons.
+  expectedCartonProfit: number | null;
 };
 
 export type RegisterTotals = {
@@ -76,14 +82,37 @@ export type RegisterReport = {
   totals: RegisterTotals;
 };
 
+const PRODUCT_SELECT = {
+  sku: true,
+  name: true,
+  unitsPerCarton: true,
+  costPerCarton: true,
+  unitPrice: true,
+  cartonPrice: true,
+  sellableAsUnit: true,
+  sellableAsCarton: true,
+} as const;
+
+type ProductFacts = {
+  unitsPerCarton: number;
+  costPerCarton: number;
+  unitPrice: number;
+  cartonPrice: number;
+  sellableAsUnit: boolean;
+  sellableAsCarton: boolean;
+};
+
 export async function getRegisterReport(
   from: Date,
   to: Date,
+  productId?: string,
 ): Promise<RegisterReport> {
+  const productFilter = productId ? { productId } : {};
   const [saleLines, purchaseLines] = await Promise.all([
     prisma.saleLine.findMany({
       where: {
         sale: { date: { gte: from, lte: to }, status: "COMPLETE" },
+        ...productFilter,
       },
       include: {
         sale: {
@@ -95,20 +124,14 @@ export async function getRegisterReport(
             user: { select: { name: true } },
           },
         },
-        product: {
-          select: {
-            sku: true,
-            name: true,
-            unitsPerCarton: true,
-            costPerCarton: true,
-          },
-        },
+        product: { select: PRODUCT_SELECT },
       },
       orderBy: { sale: { date: "asc" } },
     }),
     prisma.purchaseLine.findMany({
       where: {
         purchase: { date: { gte: from, lte: to }, status: "RECEIVED" },
+        ...productFilter,
       },
       include: {
         purchase: {
@@ -118,13 +141,16 @@ export async function getRegisterReport(
             supplier: { select: { name: true } },
           },
         },
-        product: {
-          select: { sku: true, name: true, unitsPerCarton: true },
-        },
+        product: { select: PRODUCT_SELECT },
       },
       orderBy: { purchase: { date: "asc" } },
     }),
   ]);
+
+  const factsBySku = new Map<string, ProductFacts>();
+  for (const l of [...saleLines, ...purchaseLines]) {
+    factsBySku.set(l.product.sku, l.product);
+  }
 
   const sales: SalesRegisterRow[] = saleLines.map((l) => {
     const upc = l.product.unitsPerCarton || 1;
@@ -175,6 +201,8 @@ export async function getRegisterReport(
   const ensure = (sku: string, name: string): ProductSummaryRow => {
     let row = byProduct.get(sku);
     if (!row) {
+      const f = factsBySku.get(sku);
+      const upc = f ? f.unitsPerCarton || 1 : 1;
       row = {
         sku,
         productName: name,
@@ -184,6 +212,12 @@ export async function getRegisterReport(
         salesRevenue: 0,
         salesCost: 0,
         profit: 0,
+        expectedUnitProfit:
+          f && f.sellableAsUnit
+            ? f.unitPrice - Math.ceil(f.costPerCarton / upc)
+            : null,
+        expectedCartonProfit:
+          f && f.sellableAsCarton ? f.cartonPrice - f.costPerCarton : null,
       };
       byProduct.set(sku, row);
     }

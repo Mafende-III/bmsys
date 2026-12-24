@@ -821,7 +821,12 @@
     "colCostOfSales": "Cost of sales",
     "unitCarton": "carton",
     "unitSingle": "single",
-    "scopeNote": "Sales cost uses the cost recorded at the moment of each sale. Purchases include received orders only — drafts and cancelled orders are excluded."
+    "scopeNote": "Sales cost uses the cost recorded at the moment of each sale. Purchases include received orders only — drafts and cancelled orders are excluded.",
+    "filterProduct": "Product",
+    "allProducts": "All products",
+    "colExpSingle": "Expected / single",
+    "colExpCarton": "Expected / carton",
+    "costingNote": "Expected columns use today's prices and buy cost — what one single or one full carton earns if sold now. Cost of sales keeps the buy cost saved at the moment of each sale, so it can differ from today's cost. When a supplier's price changes, update the product's buy cost so new sales use it."
   },
   "reports": {
     "title": "Daily summary",
